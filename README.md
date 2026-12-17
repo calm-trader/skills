@@ -196,6 +196,43 @@ The agent files are byte-identical to the ones in the project they came from, an
 enforces it. A genericised copy, edited for publication and never actually run, is precisely the
 failure `falsify` exists to catch.
 
+### [`kani-proof-runs`](./kani-proof-runs) — proof work that ends
+
+For running [Kani](https://github.com/model-checking/kani) (the Rust model checker) with coding
+agents: opening a proofs lane, delegating a batch of harnesses, or working out why a proof run
+has been busy all night.
+
+**In plain words:** a model checker will think about one question for as long as you let it, and
+an agent told to "prove things" always finds one more thing worth proving. Left together
+unattended, two proof lanes made 78 attempts in one night and ran an agent quota dry, while
+thirteen solver processes sat far past their limit where no agent in the fleet could see or stop
+them. This skill is the fences:
+
+- **A closed list, sealed before the first turn.** Rows, not a topic. A run changes statuses; it
+  never adds or rewords a row. A defect found on the way is one line to the integrator, not a new
+  night. `scripts/scope_check.py` seals the list and refuses a changed one.
+- **A loop that counts.** `scripts/proof_loop.sh` runs only while rows are open, stops at a cap
+  that a restart cannot reset, and stops on a quota refusal instead of sleeping and resuming
+  unattended.
+- **Limits fixed before launch.** `scripts/bounded_kani.py` forks a guard that owns the process
+  group and ends all of it at the deadline even if the launcher is killed, sets a CPU limit every
+  descendant inherits, passes Kani its own timeout, and refuses to start where a memory limit
+  cannot be enforced rather than logging one that is not applied. The log lock is the lease, so
+  nothing ever waits for someone to confirm that a process has exited.
+- **One exact harness per launch, and exit 0 is not a pass.** Kani exited 0 for a harness with an
+  unreachable assertion and an unsatisfied cover point. The launcher requires a result file that
+  names the harness, complete and successful.
+- **A proof is not a proof until it has been seen to fail** on a planted fault, counted only when
+  the intended assertion fails.
+- **Honest labels.** Proven, exhaustive, pending and out-of-reach are four numbers, and what
+  Kani cannot reach gets a model-and-compare, not the word "verified".
+
+The first draft was reviewed adversarially by the agent that had run the proofs. Its verdict was
+"do not ship": the memory limit was not enforced on macOS, a stale-timestamp rule could admit a
+second job, and several numbers were not in the logs. The scripts here are the hardened ones and
+only the numbers the logs support remain. `scripts/selftest.sh` sees every limit end something,
+including a group orphaned by a killed launcher. It needs bash and python3, not Kani. MIT.
+
 ## Using them
 
 Copy a skill directory into a project's `.claude/skills/`:
@@ -220,8 +257,8 @@ if one of these seems not to apply, look for a local file with the same name fir
 
 ## Checking them
 
-`falsify`, `supervision`, `tradingview-backtesting` and `auto-evolve-agentic-system` ship
-self-checks. Run them all with:
+`falsify`, `supervision`, `tradingview-backtesting`, `auto-evolve-agentic-system` and
+`kani-proof-runs` ship self-checks. Run them all with:
 
 ```bash
 ./check-all.sh

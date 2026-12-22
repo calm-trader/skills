@@ -279,8 +279,21 @@ ships.
 Kani build directories are large and there is one per checkout. Before any build or launch
 check free space on every file system in use (target, temporary files, logs, Cargo home); the
 launcher refuses below 8 GiB. Each lane cleans only its own build directory, never another's.
-Share the toolchain between lanes read-only, never the build directory. When a lane is done,
-its build directory is the first thing to remove, after its receipts are saved.
+Share the toolchain between lanes read-only, never the build directory.
+
+**A run cleans up after itself.** The loop of §2 creates `work/` beside `SCOPE.md`, points
+`CARGO_TARGET_DIR` and `TMPDIR` into it for every turn, and removes it however the loop ends:
+done, capped, refused, failed or interrupted. So:
+
+- Put private copies for planted faults (§5) under `$TMPDIR`; they go with it.
+- Before closing a row, copy its receipt (the result JSON, the log, the fault diff) beside
+  `SCOPE.md`. Anything left in `work/` or in a fault copy is lost, on purpose.
+- Without the loop, set the two variables to a directory of your own and remove it when the last
+  receipt is saved, whether the harness passed or not.
+- `kill -9` or a power cut skips the cleanup. A `work/` beside an assignment whose loop is no
+  longer running is safe to delete.
+- Cleanup removes files, never processes: a solver that outlives its turn still ends at the
+  limits of §3, and may leave a few files behind until then.
 
 ## Before you start a proof run
 
@@ -292,16 +305,18 @@ its build directory is the first thing to remove, after its receipts are saved.
    whatever real job boundary the machine offers.
 4. Memory enforcement on this machine is known: enforced, watched, or refused.
 5. `FAULTS.md` is part of the deliverable.
-6. The report gives proven, exhaustive, pending and out-of-reach as four numbers.
+6. Receipts are copied beside `SCOPE.md`; everything else is removed when the run ends (§8).
+7. The report gives proven, exhaustive, pending and out-of-reach as four numbers.
 
 ## What ships with it
 
 - `scripts/bounded_kani.py`: the launcher of §3 to §5. Standard-library Python, Linux and macOS.
 - `scripts/scope_check.py`: `seal` and `check` for the closed list of §1.
-- `scripts/proof_loop.sh`: the loop of §2.
+- `scripts/proof_loop.sh`: the loop of §2, which removes its own build and temporary files (§8).
 - `scripts/selftest.sh`: sees each limit end something (wall clock including a grandchild, CPU,
   memory or an honest refusal, a group orphaned by a killed launcher), each refusal of the
-  command line, each way a sealed list can be tampered with, and each exit of the loop. Needs
+  command line, each way a sealed list can be tampered with, each exit of the loop, and that it
+  leaves nothing but the record behind. Needs
   bash and python3, not Kani.
 
 What the self-test cannot show: Kani's own behaviour, a solver wrapper's limit, or a kernel job

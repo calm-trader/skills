@@ -177,5 +177,20 @@ fresh; touch "$L/STOP"; bash proof_loop.sh "$S" 12 -- true >/dev/null; c=$?
 [ $c = 5 ] && [ ! -d "$L/logs" ] || [ $c = 5 ] && [ -z "$(ls "$L/logs" 2>/dev/null)" ] \
   && ok "loop: STOP is honoured before a run starts" || bad "loop stop (exit $c)"
 
+# Cleanup: build output and temporary files go, the record stays, however the loop ends.
+litter='[ -d "$CARGO_TARGET_DIR" ] && [ -d "$TMPDIR" ] && echo x > "$CARGO_TARGET_DIR/big" && echo x > "$TMPDIR/copy" && echo littered; exit "$1"'
+left=""
+for want in 4:0 3:3 6:1; do
+  fresh; echo receipt > "$L/a.json"
+  bash proof_loop.sh "$S" 1 -- bash -c "$litter" _ "${want#*:}" >/dev/null; c=$?
+  [ "$c" = "${want%:*}" ] && grep -q littered "$L/logs/run-1.log" && [ ! -e "$L/work" ] \
+    && [ -s "$L/a.json" ] && [ -e "$S" ] || left="$left $want(exit $c)"
+done
+[ -z "$left" ] && ok "loop: capped, refused or failed, its build and temporary files are gone and the record is kept" || bad "cleanup$left"
+fresh; bash proof_loop.sh "$S" 1 -- bash -c 'echo x > "$TMPDIR/copy"; kill -TERM $PPID; sleep 1' >/dev/null 2>&1
+[ -d "$L/logs" ] && [ ! -e "$L/work" ] && ok "loop: ended by a signal, it still cleans up" || bad "cleanup on signal"
+fresh; mkdir "$L/work"; echo mine > "$L/work/keep"; bash proof_loop.sh "$S" 1 -- true >/dev/null 2>&1; c=$?
+[ $c = 75 ] && [ -s "$L/work/keep" ] && ok "loop: a work directory it did not create is refused and left alone" || bad "foreign work dir (exit $c)"
+
 [ $fail = 0 ] && echo "kani-proof-runs: all self-tests passed" || echo "kani-proof-runs: SOME SELF-TESTS FAILED"
 exit $fail

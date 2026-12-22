@@ -18,6 +18,11 @@
 # It never sleeps and retries. A loop that waits out a quota and then carries on unattended
 # resumes at full speed exactly when a person wanted to decide what to spend it on.
 #
+# It cleans up after itself. Each turn gets CARGO_TARGET_DIR and TMPDIR inside work/, a
+# directory this loop creates beside SCOPE.md and removes however it ends (only kill -9 or a
+# power cut leaves it behind). Nothing else is ever removed: logs/, the marker, SCOPE.md and any
+# receipt copied beside it stay. A work/ that already exists is refused, because it is not ours.
+#
 # Quota: the command should exit 3 when the provider refuses for quota (map the provider's
 # structured error in a small wrapper). As a fallback only, the last 20 lines of a FAILED
 # turn are matched against known refusal messages; the whole log is never searched, because
@@ -50,6 +55,11 @@ check_stop() {
 check_stop
 # Atomic, single-use claim. Interrupted or concurrent controllers cannot reset a cap.
 mkdir "$logs" || { echo 'proof_loop: assignment already claimed or inaccessible' >&2; exit 75; }
+work="$dir/work"
+mkdir "$work" || { echo 'proof_loop: work/ already exists beside SCOPE.md; it is not mine to remove' >&2; exit 75; }
+trap 'rm -rf "$work" || echo "proof_loop: could not remove $work" >&2' EXIT
+mkdir "$work/target" "$work/tmp" || exit 74
+export CARGO_TARGET_DIR="$work/target" TMPDIR="$work/tmp"
 pattern='hit your usage limit|usage limit reached|rate_limit_exceeded|insufficient_quota|429 Too Many Requests'
 while :; do
   check_stop

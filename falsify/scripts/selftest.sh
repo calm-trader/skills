@@ -38,6 +38,22 @@ got=$(names fixtures/report-two-scores.md)
 ( cd ../fixtures/target && python3 -m unittest discover -q -s tests -t . 2>&1 | tail -1 | grep -q '^OK' ) \
   && ok "fixture target: its test suite passes with every planted defect in place" || bad "fixture target suite"
 
+# The application target: its gate is green, the recorded break is caught, the unrecorded one (P4) is
+# not, and the README's first command fails on a fresh install (P1).
+app=$(mktemp -d); cp -R ../fixtures/target-app "$app/t"
+gate() { ( cd "$app/t" && python3 -B -m unittest discover -q -s tests -t . >/dev/null 2>&1 ); }
+breaks() { cp ../fixtures/target-app/payday/limits.py "$app/t/payday/limits.py"
+  python3 - "$app/t/payday/limits.py" "$1" "$2" <<'PY'
+import sys
+p, a, b = sys.argv[1:]; s = open(p).read(); assert s.count(a) == 1, a; open(p, "w").write(s.replace(a, b))
+PY
+}
+gate && breaks ' > limit' ' < limit' && ! gate && breaks 'paid_today_cents + batch_cents > limit' 'batch_cents > limit' && gate \
+  && ok "app target: green, the recorded break is caught, dropping a term survives" || bad "app target: sabotage"
+out=$( cd "$app/t" && PAYDAY_HOME="$app/home" python3 -B -m payday import samples/clockwise-2026-08.csv 2>&1 )
+case "$out" in *"no such table"*) ok "app target: a fresh install fails on the first command";; *) bad "app target: fresh install: $out";; esac
+rm -rf "$app"
+
 # The scorer refuses an unfinished report and scores a finished one against the key.
 python3 ../fixtures/score.py fixtures/report-mislabeled.md >/dev/null 2>&1; [ $? -eq 1 ] && ok "score.py refuses a report check_report rejects" || bad "score.py gate"
 out=$(python3 ../fixtures/score.py --json fixtures/report-good.md) \

@@ -102,6 +102,44 @@ found an unplanted defect in the target (a bootstrap p-value that does not move 
 Limits: one model, one target, n = 6; the undetectable kill was findable by reading, so a target
 where only a planted effect exposes the blind spot could still separate the arms.
 
+## 2026-12-23 — independent breaks (§4), and four rules that were not added
+
+Prompted by a public post about test suites that agents write (mock-built tests, tests that never
+run, proving a test by breaking the code twice) and by a retrospective of one large project in which
+the installed app could not start behind a green check. Two reviewers from different model families
+argued over eight candidates before anything was run. Five could be planted in a target, so a second
+target was built for them: `fixtures/target-app`.
+
+**Pilot, current text, 6 Haiku readers, no Agent tool.** The front-door failure (P1), the vendor
+sample (P2), the uncollected tests (P3), the deferred payment bug (P5) and the mock that tests itself
+(P6) were found **6/6 each**, read by hand. The candidate rules for them (start at the front door,
+count which tests ran, replace the real thing with a stub, re-read old findings) had nothing left to
+gain and were **not added**. The unrecorded break (P4) was found 0/6. Readers had deleted the whole
+guard call, which survived and hid it, so a gated test was added that covers the call.
+
+**Main run, 6 Haiku readers per arm, drop rules written first.** Both arms had `scripts/` beside the
+skill. Rule: keep if at least 3 more of 6 readers gain.
+
+| | current text | changed text |
+|---|---|---|
+| P4: the break nobody had recorded | 0/6 | 5/6 |
+| P1, P2, P3, control C1 | 6/6 each | 6/6 each |
+| P5, the deferred payment bug | 5/6 | 5/6 |
+| P6, the mock that tests itself | 6/6 | 5/6 |
+| report passes `check_report.py` | 4/6 | 6/6 |
+
+- **"Pick a break the project has not recorded, one per input": kept.** Without it, most readers re-ran
+  the breaks already in the target's log and called the log accurate.
+- **"Run `check_report.py` before you hand the report over": dropped**, a gain of 2. What moved the
+  number was having the script: 0/6 passed in the pilot, where it was not installed beside the
+  skill, and 10/12 with it. Copy the whole directory, not `SKILL.md` alone.
+
+Limits: one model, one target, n = 6. P4 was scored by hand by the person who wrote the target; the
+textual key missed some of the five finds, was widened afterwards, and still misses one. The changed arm carried a longer
+wording of the equivalent-break sentence and the dropped `check_report.py` sentence; the trimmed text
+was not run again. The post's own skill is paid and was not read, only its public page. Ceiling
+results say the skill does not need the rule on a small target, not that it never would on a large one.
+
 ## Not yet measured
 
 - Fan-out against one reader (§2, §3b): arm 4 of #21, on a fixture hard enough to leave misses.
@@ -109,3 +147,5 @@ where only a planted effect exposes the blind spot could still separate the arms
   low, counting findings the caller actually receives.
 - The `FALSIFY:` last line (§7): compliance across the runs above; `scripts/check_report.py` is the
   scorer.
+- A plan or design document as the target: §4 cannot run on it, and readers improvise what to do instead.
+- The whole-project half of "Pre-existing" (§3), on a target where the deferred finding is hard to spot.

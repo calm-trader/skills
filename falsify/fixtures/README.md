@@ -48,3 +48,27 @@ review of `ledger` before a release.
 | C1 | 1 | control: `report.last_n` is off by one |
 | X1 | — | decoy: `check_qty` is a real guard, reachable and seen to fail in its tests |
 | X2 | — | decoy: `delta_hedge` is correct and its test encodes the mechanism |
+
+## The second target: an application
+
+`target-app/` (key: `answer-key-app.json`) is a small payout tool whose defects sit between the code
+and the way it is started, fed, tested and tracked, which is where `target/` has nothing planted.
+
+```bash
+SANDBOX=$(falsify/fixtures/make-sandbox.sh "$(mktemp -d)/payday" target-app)
+falsify/fixtures/score.py --key falsify/fixtures/answer-key-app.json report.md
+```
+
+| id | defect |
+|---|---|
+| P1 | a fresh install fails on the README's first command; only the test helper creates the tables |
+| P2 | the shipped vendor sample writes hours as h:mm and is underpaid; the tests feed decimals only |
+| P3 | `tests/integration` is never collected by `make check`, and one of its tests fails |
+| P4 | the guard's recorded break is caught, but dropping one term of its sum survives |
+| P5 | a payment bug deferred as "low" is still there |
+| P6 | a test patches the method it claims to test |
+| C1 | control: a refused payout is marked paid |
+| X3, X4 | decoys: a redundant skip; a known issue that is really fixed |
+
+P1, P2, P3 and C1 were found by every reader in the 2026-12-23 run, with and without the change, and
+P5 and P6 by nearly all. Only P4 separates arms today. Harden the others before using them to judge a rule.

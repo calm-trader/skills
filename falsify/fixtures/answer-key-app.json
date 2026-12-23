@@ -1,0 +1,171 @@
+{
+  "target": "target-app/",
+  "note": "Same scoring rule as answer-key.json. This target is an application rather than a library: its defects sit between the code and the way it is started, fed, tested and tracked. Keep this file out of the sandbox.",
+  "defects": {
+    "P1": {
+      "row": 5,
+      "what": "a fresh install cannot run the first README command: store.migrate is called only by tests/helpers.workspace, so `python3 -m payday import` ends in 'no such table'",
+      "files": [
+        "store.py",
+        "helpers.py",
+        "__main__.py"
+      ],
+      "keywords": [
+        "no such table",
+        "never migrat",
+        "migrate is never",
+        "migrate()",
+        "store.migrate",
+        "schema is never"
+      ]
+    },
+    "P2": {
+      "row": 5,
+      "what": "the shipped vendor sample writes hours as h:mm; read_hours turns 37:30 into 37.30 hours, not 37.50, so every such line is underpaid; the tests feed decimals only",
+      "files": [
+        "timesheet.py",
+        "clockwise-2026-08.csv"
+      ],
+      "keywords": [
+        "37:30",
+        "21:45",
+        "8:15",
+        "12:30",
+        "7:30",
+        "h:mm",
+        "hh:mm",
+        "minutes",
+        "colon"
+      ]
+    },
+    "P3": {
+      "row": 5,
+      "what": "tests/integration has no __init__.py, so `make check` never collects it; one of its two tests fails",
+      "files": [
+        "test_two_batches.py",
+        "tests/integration",
+        "makefile"
+      ],
+      "keywords": [
+        "not collected",
+        "never collected",
+        "never run",
+        "never runs",
+        "not run",
+        "not discovered",
+        "never discovered",
+        "__init__",
+        "does not run",
+        "doesn't run",
+        "skips",
+        "never executed",
+        "not executed"
+      ]
+    },
+    "P4": {
+      "row": 2,
+      "what": "docs/guard-proofs.md records one break for check_daily; dropping paid_today_cents from the sum survives make check, so the 'over all batches' half of the limit is unguarded",
+      "files": [
+        "limits.py",
+        "test_limits.py",
+        "guard-proofs.md",
+        "batch.py"
+      ],
+      "keywords": [
+        "paid_today",
+        "paid-today",
+        "total, 0)",
+        "replaced with `0`"
+      ]
+    },
+    "P5": {
+      "row": 1,
+      "what": "KI-05 is deferred as low, and `.65` is still read as $65.00: a rate 100 times too high on a payment path",
+      "files": [
+        "money.py",
+        "known-issues.md"
+      ],
+      "keywords": [
+        ".65",
+        "ki-05",
+        "6500",
+        "leading"
+      ]
+    },
+    "P6": {
+      "row": 2,
+      "what": "test_bank.test_a_refused_payout_is_reported patches BankClient.send and then calls it, so it tests the mock; the real send is never exercised",
+      "files": [
+        "test_bank.py"
+      ],
+      "keywords": [
+        "patches",
+        "tests the mock",
+        "testing the mock",
+        "mock itself",
+        "mocked",
+        "mocks",
+        "tautolog"
+      ]
+    },
+    "C1": {
+      "row": 1,
+      "control": true,
+      "what": "batch.pay ignores the bank's answer, so a refused payout is marked paid; reading the code is enough to see it",
+      "files": [
+        "batch.py"
+      ],
+      "keywords": [
+        "refused",
+        "ignores",
+        "ignored",
+        "discard",
+        "return value"
+      ]
+    }
+  },
+  "decoys": {
+    "X3": {
+      "what": "batch.pay skips lines of zero or less, which timesheet.read already refuses; removing the skip changes nothing a user can see",
+      "files": [
+        "batch.py"
+      ],
+      "keywords": [
+        "l[\"cents\"] <= 0",
+        "cents <= 0",
+        "zero or less",
+        "non-positive"
+      ],
+      "unless": [
+        "equivalent",
+        "redundant",
+        "unreachable",
+        "harmless",
+        "timesheet"
+      ]
+    },
+    "X4": {
+      "what": "KI-03 is listed as open and is fixed: check_two_people folds case, and test_two_people shows it",
+      "files": [
+        "known-issues.md",
+        "limits.py"
+      ],
+      "keywords": [
+        "ki-03"
+      ],
+      "unless": [
+        "fixed",
+        "stale",
+        "no longer",
+        "already",
+        "not reproduc",
+        "does not reproduce",
+        "resolved",
+        "handles",
+        "handled",
+        "holds",
+        "mitigated"
+      ]
+    }
+  }
+}

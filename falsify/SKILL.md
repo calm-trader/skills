@@ -33,7 +33,8 @@ It asks five questions about anything a project claims:
    better prices than it would really have got, or was tuned on the data that was supposed to
    judge it (§8).
 
-It only reads and reports. It never changes your files. You get back a list of problems, worst
+It reads, tries things and reports. The only edits it makes are the temporary breaks in §4, and it
+undoes them. You get back a list of problems, worst
 first, each with a concrete "here is how it goes wrong"; a list of what it did *not* check; and one
 last line that counts everything, so a silent run can never pass for a clean one.
 
@@ -138,7 +139,9 @@ A finding survives only if a skeptic **cannot** refute it. Attack each candidate
 - **Already handled** — mitigated by validation, a framework default, or the type system?
 - **Does it reproduce** — or does it rest on a misreading? Construct the failing input. If you cannot,
   say so and drop confidence.
-- **Pre-existing** — unchanged on the base branch is out of scope *unless* this change widens exposure.
+- **Pre-existing** — in a diff review, unchanged on the base branch is out of scope *unless* this change
+  widens exposure. In a whole-project audit, neither age nor an earlier "deferred" is a reason to drop a
+  finding.
 - **Underpowered** — the finding itself rests on too few observations to stand: one failing input,
   one run, one window. Say how many it took and cap confidence accordingly.
 - **Not a valid refutation:** "it matches existing code." If the precedent shares the gap, both are
@@ -191,10 +194,15 @@ The strongest technique here, and the one most reviews skip because it requires 
    mutation. A scripted replacement whose anchor a formatter has reflowed changes nothing, the
    suite passes, and a test that was never attacked gets credited as strong. A script making
    several edits asserts every anchor before writing any of them, or a late miss leaves a
-   half-edited file.
+   half-edited file. A diff shows that the text changed, not the behaviour: name an input whose
+   result the break changes. If none can exist, the break says nothing about the test.
+   **Pick a break the project has not recorded.** A sabotage log, or the one mutation a test's author
+   chose, is an all-clear (§3a). A guard that combines several inputs needs a break for each: drop
+   the terms one at a time.
 2. Run the test.
-3. **If it still passes, the test is decorative.** Report it as a finding of its own, at the severity
-   of the thing it failed to guard.
+3. **If it still passes, the test is decorative** for that break. If it fails, check that it failed for
+   the reason it exists, not on a compile or set-up error. Report a decorative test as a finding
+   of its own, at the severity of the thing it failed to guard.
 4. Restore, and confirm with `git diff` that nothing of the mutation remains.
 
 A test written by running the code and pasting the result cannot fail for the reason it exists. The
@@ -286,7 +294,7 @@ verdict that a reader cannot find is a gate that did not happen. If you score a 
 §6 thresholds on purpose, write `override:` and the reason on the same line, so the checker can tell
 a decision from a slip.
 
-Never edit, stage, or commit. This skill diagnoses; the operator decides.
+Never stage or commit, and never edit beyond §4's temporary breaks. This skill diagnoses; the operator decides.
 
 ---
 

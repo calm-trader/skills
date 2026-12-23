@@ -48,6 +48,8 @@ fp 'Decide where the mutation happens' \
    '2026-09-22, PR #13; restoring in place takes uncommitted work with it'
 fp 'confirm with `git diff`' \
    'sabotage step 4: restore is confirmed (§4)' '2026-09-22, PR #13'
+fp 'Pick a break the project has not recorded' \
+   'independent breaks, one per input (§4)' '2026-12-23; measured 0/6 → 5/6 on a break nobody had recorded'
 fp 'panel was one reader' \
    'one-reader fallback (§0)' '2026-09-24, PR #16; a reader without an Agent tool otherwise improvises past the fan-out'
 fp 'Underpowered' \

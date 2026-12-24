@@ -65,6 +65,16 @@ and a green test suite:
   where in one session a mutation whose anchor had been reflowed changed nothing and the green run
   was credited, and a late-missing anchor left a half-edited file. `[reported]`
 
+- **Pick a break the project has not recorded, one per input** (§4 step 1). Added 2026-12-23 after an
+  audit in which every guard had one recorded break, chosen by its test's author, and mutation testing
+  still found the fix for an earlier bug unpinned. The idea of proving a test with more than one break
+  is also in Jeffrey Emanuel's public description of his test-suite skill, which prompted the review.
+  `[measured: 0/6 → 5/6]`, see `MEASUREMENTS.md`.
+- **A break must change behaviour, and a test must fail for its own reason** (§4 steps 1 and 3). Added
+  2026-12-23; an audit had credited a break that named a field which does not exist. `[reported]`
+- **"Pre-existing" limits a diff review, not a whole-project audit** (§3). Added 2026-12-23; a payment
+  bug found by one review was deferred as minor and stayed open for days. `[reported]`
+
 - **Research claims** (§8) — six pipeline claims a study makes that a code review never names (no
   look-ahead, the holdout is sealed, the hash pins the result, the registered search ran on the
   registered data, fills, ground-truth provenance), each with the instance that was seen, plus
